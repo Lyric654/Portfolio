@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-route="/about.html">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lyric.</title>
+
+  <!-- Globals (match home) -->
+  <style>
+    :root{
+      --bg:#ffffff; --fg:#000; --muted:#7d7d7d;
+
+      --left-col:30px;           /* same anchor as home */
+      --content-left:30px;       /* intro + columns start here (matches Projects) */
+
+      --top-pad:36px; --hdr-font:10px;
+      --brand-weight:600; --brand-size:51px; --brand-leading:1;
+      --ease-spring:cubic-bezier(.22,.61,.36,1);
+      --ease-soft:cubic-bezier(.25,.8,.25,1);
+      --wipe-time:700ms;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:var(--bg);color:var(--fg);
+      font-family:"Ika","Helvetica Neue",Arial,sans-serif;letter-spacing:-.5px}
+    .bottom-left{position:fixed;left:var(--left-col);bottom:20px;font-size:10px;color:#8c8c8c}
+    .bottom-right{position:fixed;right:40px;bottom:20px;font-size:10px;color:#8c8c8c;text-transform:uppercase}
+
+    /* Wipe */
+    .wipe{pointer-events:none;position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:1fr 1fr;transform:scaleX(0);transform-origin:right center}
+    .wipe__a,.wipe__b{background:#fff}
+    .wipe__a{border-right:1px solid #f0f0f0}
+    .wipe.is-leaving{animation:cover var(--wipe-time) var(--ease-spring) forwards}
+    .wipe.is-entering{transform-origin:left center;animation:uncover var(--wipe-time) var(--ease-spring) forwards}
+    @keyframes cover{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @keyframes uncover{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  </style>
+
+  <!-- Page-scoped styles (spacing knobs) -->
+  <style data-page-style>
+    :root{
+      --intro-gap: clamp(20px, 3.6vw, 360px);  /* space between bio and first column */
+      --col-gap:   clamp(20px, 0.3vw, 42px);     /* space between the right three columns */
+    }
+
+    /* Hide global ABOUT link on this page */
+    .about-link{ display:none !important; }
+
+    .about-brand{
+      position:fixed; left:var(--left-col); top:var(--top-pad);
+      line-height:var(--brand-leading); font-weight:var(--brand-weight);
+      font-size:var(--brand-size); text-transform:uppercase; letter-spacing:-.02em;
+      z-index:5;
+    }
+    .about-brand .line{display:block}
+
+    /* Close lives where header ABOUT is on home */
+    .about-close{
+      position:fixed; right:36px; top:100px;
+      display:flex; align-items:center; gap:22px; z-index:6;
+      font-size:11px; text-transform:uppercase; text-decoration:none; color:#000;
+    }
+    .about-close .line{width:120px;height:1px;background:#000;opacity:.85}
+    .about-close .x{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;transform-origin:center;transition:transform .35s var(--ease-spring)}
+    .about-close .x::before{content:"×";font-size:20px;line-height:1}
+    .about-close:hover .x{transform:rotate(90deg)}
+
+    .about-wrap{padding:220px 36px 120px;max-width:1400px;margin:0 auto;}
+
+    /* ONE ROW: intro | location | socials | stack */
+    .about-main{
+    display:grid;
+    /* bio | location | socials | stack */
+    grid-template-columns: minmax(500px, 0.55fr) repeat(3, minmax(200px, 0.15fr));
+    column-gap: var(--col-gap) !important;
+    align-items:start;
+    padding-left: var(--content-left);
+    }
+
+    .about-intro{
+    max-width: clamp(500px, 40vw, 680px);
+    font-size:11px;
+    line-height:1.45;
+    letter-spacing:-.01em;
+    margin-top:12px;
+    margin-right: var(--intro-gap);
+    }
+
+    .about-wrap{
+    padding: 180px 36px 80px;   /* was 220px ... 120px */
+    max-width:1400px;
+    margin:0 auto;
+    }
+
+    .about-col{display:flex;flex-direction:column;gap:6px}
+    .about-label{font-size:11px;text-transform:uppercase;letter-spacing:.02em;opacity:.7}
+    .about-mono{font-size:11px;line-height:1.3}
+    .about-list{display:flex;flex-direction:column;gap:3px}
+    .about-list a{color:inherit;text-decoration:none}
+    .about-stack{display:flex;flex-direction:column;gap:3px}
+    .about-chip{font-size:11px}
+
+    .will{opacity:0; transform:translateY(10px); transition:opacity .55s var(--ease-soft), transform .55s var(--ease-spring)}
+    .show{opacity:1; transform:translateY(0)}
+
+    /* Rotating asterisk (optional decorative) */
+    .burst{position:fixed; left:var(--content-left); bottom:88px; width:96px; height:96px; color:#000; z-index:50; opacity:0; transform:scale(.85) rotate(-45deg); transform-origin:center; transition: transform .9s var(--ease-spring), opacity .7s var(--ease-soft)}
+    .burst svg{display:block;width:100%;height:100%}
+    .burst.show{opacity:1; transform:scale(1) rotate(315deg)}
+
+    @media(max-width:1080px){
+      .about-main{ grid-template-columns: 1fr; row-gap: 28px; }
+      .about-close{top:calc(var(--top-pad))}
+    }
+    @media (prefers-reduced-motion: reduce){
+      .will{transition:none}
+      .about-close .x{transition:none}
+      .burst{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="wipe" id="wipe"><div class="wipe__a"></div><div class="wipe__b"></div></div>
+
+  <div id="page">
+    <!-- Heading -->
+    <div class="about-brand will" style="--d:0ms">
+      <span class="line">ABOUT&nbsp;<br>ME</span>
+    </div>
+
+    <!-- Close (replaces header ABOUT spot) -->
+    <a href="index.html" class="about-close will" data-router-link style="--d:80ms" aria-label="Close and go back">
+      <span class="line" aria-hidden="true"></span>
+      <span class="x" aria-hidden="true"></span>
+      <span>CLOSE</span>
+    </a>
+
+    <main class="about-wrap" aria-label="About content">
+      <section class="about-main">
+        <p class="about-intro will" style="--d:160ms">
+        I’ve always been curious. I like asking questions — though, honestly, it took me a while to get comfortable doing that.
+<br><br>
+        Over the years, I’ve worked across the entire design process — from discovery and research to final handoffs. But if there’s one thing I’ve learned about myself, it’s this: I love the discovery stage the most. I enjoy understanding how businesses work, what they’re aiming for, and why. Most times, they have clarity. Sometimes, they don’t. And in those moments, the process helps everyone — not just designers like me, but even business teams — find direction.
+<br><br>
+        I don’t usually enjoy talking about myself, but maybe this helps explain me a little better: when Netflix launched, I was in the 8th grade. While everyone else was binging shows, I was dreaming about working there one day. I’ve been that kid — the one who emailed Harvard at age 9 asking how to learn design, built websites at 10, won awards for them by 11, and learnt every programming language I could by 13.
+<br><br>
+        By 15, I was interning for an ed-tech startup. By 17, I’d started working on real projects. And by my fourth year of college, I was already working full-time as a Product Designer.
+<br><br>
+        I don’t think this makes me better than anyone else. Maybe just a little faster. But it also means I’ve spent years doing, learning, and building. And that’s what makes me excited to take on bigger challenges — solving problems that matter and designing experiences that actually work.     
+    
+        </p>
+        <div class="about-col will" style="--d:200ms">
+          <div class="about-label">LOCATION</div>
+          <div class="about-list about-mono">
+            <div>BOMBAY — 400053</div>
+            <div>19° 7' 37.416″ N</div>
+            <div>72° 50' 13.4124″ E</div>
+          </div>
+        </div>
+
+        <div class="about-col will" style="--d:240ms">
+          <div class="about-label">SOCIALS</div>
+          <div class="about-list about-mono">
+            <a href="https://www.linkedin.com/in/lyric1111/" target="_blank" rel="noreferrer">LINKEDIN</a>
+            <a href="https://www.instagram.com/mesh.co_/" target="_blank" rel="noreferrer">INSTAGRAM</a>
+            <a href="https://open.spotify.com/user/vywtelcpmgcv4s4zjmbsa004r?si=f16a3980e1e74e88" target="_blank" rel="noreferrer">SPOTIFY</a>
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=lyricg654@gmail.com&su=Heyo%20Lyric!&body=Hi%20Lyric,%2C" class="about-mono" target="_blank" rel="noreferrer" data-no-transition>EMAIL</a>
+          </div>
+        </div>
+
+        <div class="about-col will" style="--d:280ms">
+          <div class="about-label">STACK</div>
+          <div class="about-stack about-mono">
+            <span class="about-chip">PRODUCT STRATEGY</span>
+            <span class="about-chip">PRODUCT DESIGN</span>
+            <span class="about-chip">AI PRODUCT DESIGN</span>
+            <span class="about-chip">CONNECTED EXPERIENCES</span>
+            <span class="about-chip">CONVERSION OPTIMIZATION</span>
+            <span class="about-chip">BEHAVIORAL DESIGN</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Decorative asterisk -->
+    <div class="burst" id="burst" aria-hidden="true">
+      <svg viewBox="0 0 100 100" fill="currentColor">
+        <g transform="translate(50,50)">
+          <rect x="-6" y="-40" width="12" height="80" rx="2"></rect>
+          <rect x="-6" y="-40" width="12" height="80" rx="2" transform="rotate(45)"></rect>
+          <rect x="-6" y="-40" width="12" height="80" rx="2" transform="rotate(90)"></rect>
+          <rect x="-6" y="-40" width="12" height="80" rx="2" transform="rotate(135)"></rect>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="bottom-left" id="timer">00:00:00</div>
+  <div class="bottom-right">PRODUCT DESIGNER</div>
+
+<script>
+  /* live clock */
+  (function(){
+    const el=document.getElementById('timer');
+    const pad=n=>(n<10?'0':'')+n;
+    const tick=()=>{const d=new Date();el.textContent=[pad(d.getHours()),pad(d.getMinutes()),pad(d.getSeconds())].join(':')};
+    tick(); setInterval(tick,1000);
+  })();
+
+  /* buttery stagger + burst */
+  window.addEventListener('DOMContentLoaded',()=>{
+    document.querySelectorAll('.will').forEach(el=>{
+      const d=parseInt(el.style.getPropertyValue('--d')||0,10);
+      setTimeout(()=>el.classList.add('show'),200+d);
+    });
+    setTimeout(()=>document.getElementById('burst')?.classList.add('show'), 300);
+
+    // Ensure home widgets can boot if this file is opened directly then navigated back
+    bootPage(document);
+  });
+
+  /* ------- tiny bootstrap for Home when returning from About ------- */
+  function bootPage(root){
+    const strips=[...root.querySelectorAll('.stack .strip')];
+    const items =[...root.querySelectorAll('.projects .proj-item')];
+    if (!strips.length && !items.length) return;
+
+    strips.forEach((el,i)=>setTimeout(()=>el.classList.add('show'),100+i*90));
+    items.forEach((el,i)=>setTimeout(()=>el.classList.add('show'), 80+i*80));
+
+    function setActive(index){
+      items.forEach((it,i)=>{
+        it.classList.toggle('active', i===index);
+        it.classList.toggle('dim', index!==null && i!==index);
+      });
+      strips.forEach((st,i)=>st.classList.toggle('grow', index!==null && i===index));
+    }
+    const clear=()=>setActive(null);
+
+    strips.forEach((s,i)=>{
+      s.addEventListener('mouseenter',()=>{ s.classList.add('grow'); setActive(i); });
+      s.addEventListener('mouseleave',()=>{ s.classList.remove('grow'); clear(); });
+    });
+    items.forEach((it,i)=>{
+      it.addEventListener('mouseenter',()=>setActive(i));
+      it.addEventListener('mouseleave',clear);
+    });
+  }
+
+  /* ---------- Mini-router with wipe transitions ---------- */
+  (function(){
+    const wipe=document.getElementById('wipe');
+
+    document.addEventListener('click', async (e)=>{
+      const a=e.target.closest('a[data-router-link]');
+      if(!a) return;
+      const href=a.getAttribute('href');
+      if(!href || href.startsWith('http') || href.startsWith('#')) return;
+      e.preventDefault();
+      await cover(); await swap(href); await uncover();
+    });
+
+    function cover(){return new Promise(r=>{wipe.classList.remove('is-entering');wipe.classList.add('is-leaving');setTimeout(r,700);});}
+    function uncover(){return new Promise(r=>{wipe.classList.remove('is-leaving');wipe.classList.add('is-entering');setTimeout(()=>{wipe.classList.remove('is-entering');r();},700);});}
+
+    async function swap(href){
+      const html=await fetch(href,{credentials:'same-origin'}).then(r=>r.text());
+      const tmp=document.createElement('html'); tmp.innerHTML=html;
+
+      document.querySelectorAll('style[data-router-injected],link[data-router-injected]').forEach(n=>n.remove());
+      tmp.querySelectorAll('style[data-page-style],link[data-page-style]').forEach(n=>{
+        const clone=n.cloneNode(true);
+        clone.setAttribute('data-router-injected','');
+        document.head.appendChild(clone);
+      });
+
+      const fresh=tmp.querySelector('#page');
+      if(!fresh){ location.href=href; return; }
+      document.title = tmp.querySelector('title')?.textContent || document.title;
+      document.getElementById('page').replaceWith(fresh);
+
+      fresh.querySelectorAll('.will').forEach(el=>{
+        el.classList.remove('show');
+        const d=parseInt(el.style.getPropertyValue('--d')||0,10);
+        setTimeout(()=>el.classList.add('show'),200+d);
+      });
+
+      setTimeout(()=>document.getElementById('burst')?.classList.add('show'), 300);
+
+      // Make sure home widgets are live if we navigated back to index
+      bootPage(fresh);
+
+      window.scrollTo({top:0,left:0,behavior:'instant'});
+    }
+  })();
+
+  document.addEventListener('click', async (e)=>{
+  const a = e.target.closest('a[data-router-link], a[href]');
+  if (!a) return;
+
+  const href = a.getAttribute('href') || a.dataset.routerLink;
+
+  // ✨ Bypass transitions
+  if (
+    !href ||
+    href.startsWith('#') ||
+    href.startsWith('http') ||
+    href.startsWith('mailto:') ||         // <— ignore mailto
+    a.hasAttribute('data-no-transition')  // <— opt-out flag
+  ) {
+    return; // let the browser do its native thing
+  }
+
+  e.preventDefault();
+  await cover(); await swap(href); await uncover();
+});
+
+</script>
+</body>
+</html>

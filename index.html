@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-route="/">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lyric Gupta.</title>
+  <style>
+    :root{
+      --bg:#ffffff; --fg:#000000;
+      --left-col:30px; --stack-width:320px;
+      --strip-height:64px; --strip-gap:12px;
+      --top-pad:36px; --hdr-font:10px;
+      --brand-weight:500; --brand-size:51px; --brand-leading:1;
+      --ease-spring:cubic-bezier(.22,.61,.36,1);
+      --ease-soft:cubic-bezier(.25,.8,.25,1);
+      --reveal-delay:60ms;
+      --wipe-time:700ms;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{
+      height:100%; background:var(--bg); color:var(--fg);
+      font-family:"Ika","Helvetica Neue",Helvetica,Arial,sans-serif;
+      letter-spacing:-0.5px; font-weight:500;
+    }
+
+    /* Header (kept persistent across pages) */
+    .top-right{
+      position:fixed; right:36px; top:var(--top-pad);
+      display:flex; flex-direction:column; align-items:flex-end; gap:6px;
+      font-size:var(--hdr-font); text-transform:uppercase; line-height:1.05; z-index:5;
+    }
+    .top-right a{color:var(--fg); text-decoration:none}
+    .about-link{position:fixed; right:36px; top:100px; font-size:var(--hdr-font); text-transform:uppercase; text-decoration:underline; color:var(--fg); z-index:5}
+
+    /* Brand (inside #page so it swaps away on About) */
+    .brand{
+      position:fixed; left:var(--left-col); top:var(--top-pad);
+      line-height:var(--brand-leading); font-weight:var(--brand-weight);
+      font-size:var(--brand-size); text-transform:uppercase; letter-spacing:-2px; z-index:5;
+    }
+    .brand .line{display:block}
+
+    /* Projects */
+    .projects{position:fixed; left:var(--left-col); top:220px; width:320px; font-size:10px; z-index:2}
+    .projects h3{margin:0 0 16px 0; font-size:10px; letter-spacing:-0.02em; text-transform:uppercase; display:flex; align-items:center; gap:8px; font-weight:500}
+    .projects h3 .label{letter-spacing:-0.02em; font-weight:500; font-variation-settings:"wght" 600}
+    .projects h3 .arrow{display:inline-block; transform:rotate(-45deg)}
+    .proj-item{display:flex; gap:16px; align-items:baseline; margin:8px 0; opacity:0; transform:translateY(10px); transition: transform .35s var(--ease-spring), opacity .35s var(--ease-soft)}
+    .proj-item.show{opacity:1; transform:translateY(0)}
+    .proj-item:hover,.proj-item.active{transform:translateX(4px)}
+    .proj-item.dim{opacity:.35}
+    .proj-idx{width:28px; color:#000}
+    .proj-name{position:relative; display:inline-block}
+    .proj-name::after{content:""; position:absolute; left:0; bottom:-2px; height:1px; width:100%; transform:scaleX(0); transform-origin:left center; background:#000; opacity:.7; transition:transform .45s var(--ease-spring) .02s, opacity .3s var(--ease-soft)}
+    .proj-item:hover .proj-name::after, .proj-item.active .proj-name::after{transform:scaleX(1); opacity:.95}
+
+    /* Stack */
+    .stack{position:absolute; left:50%; transform:translateX(-50%); top:160px; width:var(--stack-width); display:flex; flex-direction:column; gap:var(--strip-gap); z-index:1}
+    .strip{position:relative; width:100%; height:var(--strip-height); border-radius:1px; overflow:hidden; opacity:0; transition:opacity .45s var(--ease-soft)}
+    .strip.show{opacity:1}
+    .media{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; clip-path: inset(0 8% 0 8% round 0.5px); filter: grayscale(1) saturate(.9) contrast(1.04) blur(1.2px); transition: clip-path .60s var(--ease-spring) var(--reveal-delay), filter .45s var(--ease-soft) var(--reveal-delay), transform .60s var(--ease-spring) var(--reveal-delay); will-change: clip-path, filter, transform; transform: translateX(var(--tx,0px))}
+    .strip:hover .media, .strip.grow .media{clip-path: inset(0 0 0 0 round 0.5px); filter: grayscale(0) saturate(1.08) contrast(1) blur(0)}
+
+    .bottom-left{position:fixed; left:var(--left-col); bottom:20px; font-size:10px; color:#000}
+    .bottom-right{position:fixed; right:40px; bottom:20px; font-size:10px; color:#000; text-transform:uppercase}
+
+    /* Page transition cover */
+    .wipe{pointer-events:none; position:fixed; inset:0; z-index:9999; display:grid; grid-template-columns:1fr 1fr; transform:scaleX(0); transform-origin:right center}
+    .wipe__a,.wipe__b{background:#fff}
+    .wipe__a{border-right:1px solid #f0f0f0}
+    .wipe.is-leaving{animation:cover var(--wipe-time) var(--ease-spring) forwards}
+    .wipe.is-entering{transform-origin:left center; animation:uncover var(--wipe-time) var(--ease-spring) forwards}
+    @keyframes cover{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @keyframes uncover{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+    @media (prefers-reduced-motion: reduce){.proj-item,.strip,.media{transition:none !important} .wipe{display:none !important}}
+    @media(max-width:820px){
+      :root{--left-col:24px; --stack-width:320px}
+      .projects{position:static; margin:24px}
+      .stack{position:static; margin:24px auto}
+      .top-right,.about-link,.bottom-right,.bottom-left{position:static; margin:0 24px}
+      .brand{position:static; margin:40px 24px 0}
+    }
+  </style>
+</head>
+<body>
+  <!-- persistent header -->
+  <div class="top-right">
+    <a href="Resume.pdf" class="about-mono" target="_blank" rel="noopener noreferrer" data-no-transition>RESUME</a>
+    <a href="https://www.linkedin.com/in/lyric1111/" data-router-link="/linkedin">LinkedIn</a>
+  </div>
+  <a href="about.html" class="about-link" data-router-link>ABOUT</a>
+
+  <!-- wipe overlay -->
+  <div class="wipe" id="wipe"><div class="wipe__a"></div><div class="wipe__b"></div></div>
+
+  <!-- everything that should be replaced by router lives inside #page -->
+  <main id="page" aria-label="Home">
+    <a href="index.html" data-router-link aria-label="Home" style="text-decoration:none;color:inherit">
+      <div class="brand">
+        <span class="line">LYRIC</span><span class="line">GUPTA</span>
+      </div>
+    </a>
+
+    <section class="projects">
+      <h3><span class="label">PROJECTS</span> <span class="arrow">↘</span></h3>
+      <div class="proj-item"><span class="proj-idx">001</span><span class="proj-name">THE JAYA PROJECT</span></div>
+      <div class="proj-item"><span class="proj-idx">002</span><span class="proj-name">SYNCIN</span></div>
+      <div class="proj-item"><span class="proj-idx">003</span><span class="proj-name">FOUR TO SCORE</span></div>
+      <div class="proj-item"><span class="proj-idx">004</span><span class="proj-name">KEENAI PULSE (CONFIDENTIAL)</span></div>
+      <div class="proj-item"><span class="proj-idx">005</span><span class="proj-name">VALORANT (CONFIDENTIAL)</span></div>
+    </section>
+
+    <section class="stack">
+      <figure class="strip"><a href="Jaya Project.pdf" target="_blank"><img class="media" src="1.png" alt="" style="object-position:center 35%;"></a></figure>
+      <figure class="strip"><a href="Syncin.pdf" target="_blank"><img class="media" src="2.png" alt=""></a></figure>
+      <figure class="strip"><a href="Four To Score.pdf" target="_blank"><img class="media" src="3.png" alt=""></a></figure>
+      <figure class="strip"><img class="media" src="4.png" alt=""></figure>
+      <figure class="strip"><img class="media" src="5.png" alt=""></figure>
+    </section>
+  </main>
+
+  <div class="bottom-left" id="timer">00:00:00</div>
+  <div class="bottom-right">PRODUCT DESIGNER</div>
+
+  <script>
+    /* live clock */
+    (function(){const el=document.getElementById('timer');const pad=n=>(n<10?'0':'')+n;const tick=()=>{const d=new Date();el.textContent=[pad(d.getHours()),pad(d.getMinutes()),pad(d.getSeconds())].join(':')};tick();setInterval(tick,1000)})();
+
+    /* ---------- Home interactions (callable after swaps) ---------- */
+    function bootHome(root=document){
+      const scope = (sel)=>[...root.querySelectorAll(sel)];
+      const strips = scope('.stack .strip');
+      const medias = scope('.stack .media');
+      const items  = scope('.projects .proj-item');
+      if(!strips.length && !items.length) return;
+
+      strips.forEach((el,i)=>setTimeout(()=>el.classList.add('show'),160+i*110));
+      items.forEach((el,i)=>setTimeout(()=>el.classList.add('show'),120+i*100));
+
+      function setActive(index){
+        items.forEach((it,i)=>{it.classList.toggle('active',i===index);it.classList.toggle('dim',index!==null&&i!==index)});
+        strips.forEach((st,i)=>st.classList.toggle('grow',index!==null&&i===index));
+      }
+      const clear=()=>setActive(null);
+
+      strips.forEach((s,i)=>{s.addEventListener('mouseenter',()=>{s.classList.add('grow');setActive(i)});s.addEventListener('mouseleave',()=>{s.classList.remove('grow');clear()})});
+      items.forEach((it,i)=>{it.addEventListener('mouseenter',()=>setActive(i));it.addEventListener('mouseleave',clear)});
+
+      medias.forEach((img)=>{
+        let raf=null, tx=0, cx=0;
+        function onMove(e){const r=img.getBoundingClientRect();cx=(e.clientX-r.left)/r.width-.5; if(!raf) raf=requestAnimationFrame(update)}
+        function update(){raf=null; tx+=(cx*8-tx)*.14; img.style.setProperty('--tx',tx+'px'); img.style.transform='translateX(var(--tx))'}
+        img.addEventListener('mousemove',onMove);
+        img.addEventListener('mouseleave',()=>{cx=0;tx=0;img.style.setProperty('--tx','0px');img.style.transform='translateX(0)'});
+      });
+    }
+    // Run once on initial load
+    bootHome(document);
+
+    /* ---------- mini router with wipe + page-style injection ---------- */
+    (function () {
+      const wipe = document.getElementById('wipe');
+
+      document.addEventListener('click', async (e) => {
+        const a = e.target.closest('a[data-router-link]');
+        if (!a) return;
+
+        const href = a.getAttribute('href') || a.dataset.routerLink;
+        if (!href || href.startsWith('http') || href.startsWith('#')) return;
+
+        e.preventDefault();
+        await cover(); await swap(href); await uncover();
+      });
+
+      function cover(){ return new Promise(r=>{ if(!wipe) return r(); wipe.classList.remove('is-entering'); wipe.classList.add('is-leaving'); setTimeout(r,700); }); }
+      function uncover(){ return new Promise(r=>{ if(!wipe) return r(); wipe.classList.remove('is-leaving'); wipe.classList.add('is-entering'); setTimeout(()=>{ wipe.classList.remove('is-entering'); r(); },700); }); }
+
+      async function swap(href){
+        const html = await fetch(href, { credentials:'same-origin' }).then(r=>r.text());
+        const tmp = document.createElement('html'); tmp.innerHTML = html;
+
+        document.querySelectorAll('style[data-router-injected],link[data-router-injected]').forEach(n=>n.remove());
+        tmp.querySelectorAll('style[data-page-style],link[data-page-style]').forEach(n=>{
+          const clone = n.cloneNode(true);
+          clone.setAttribute('data-router-injected','');
+          document.head.appendChild(clone);
+        });
+
+        const fresh = tmp.querySelector('#page');
+        if(!fresh){ location.href = href; return; }
+        document.title = tmp.querySelector('title')?.textContent || document.title;
+        document.getElementById('page').replaceWith(fresh);
+
+        // Re-run reveals on destination
+        fresh.querySelectorAll('.will').forEach(el=>{
+          el.classList.remove('show');
+          const d = parseInt(el.style.getPropertyValue('--d')||0,10);
+          setTimeout(()=>el.classList.add('show'), 200+d);
+        });
+
+        // *** Key line: if we navigated back home, boot interactions ***
+        bootHome(fresh);
+
+        window.scrollTo({ top:0, left:0, behavior:'instant' });
+      }
+    })();
+  </script>
+</body>
+</html>
